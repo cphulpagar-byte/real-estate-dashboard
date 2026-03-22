@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Estate Lead Conversion Dashboard — Chaitanya Phulpagar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f6f9; color: #1a1a2e; min-height: 100vh; }
+
+  .topbar { background: #0a2540; padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .topbar-logo { width: 36px; height: 36px; background: #1d6fb8; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; }
+  .topbar-title { color: #fff; font-size: 15px; font-weight: 600; }
+  .topbar-sub { color: rgba(255,255,255,0.5); font-size: 12px; margin-top: 1px; }
+  .topbar-badge { background: #1d6fb8; color: #a8d4f5; font-size: 11px; padding: 4px 12px; border-radius: 20px; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px; }
+
+  .page-header { margin-bottom: 22px; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .page-title { font-size: 22px; font-weight: 700; color: #0a2540; }
+  .page-sub { font-size: 13px; color: #6b7280; margin-top: 4px; }
+  .last-updated { font-size: 11px; color: #9ca3af; }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+  .f-btn { font-size: 12px; font-weight: 500; padding: 7px 18px; border-radius: 20px; border: 1.5px solid #d1d5db; background: #fff; color: #4b5563; cursor: pointer; transition: all 0.18s; }
+  .f-btn:hover { border-color: #1d6fb8; color: #1d6fb8; }
+  .f-btn.active { background: #0a2540; color: #fff; border-color: #0a2540; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+  .kpi { background: #fff; border-radius: 12px; padding: 18px 20px; border: 1px solid #e5e7eb; position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--accent, #1d6fb8); border-radius: 12px 0 0 12px; }
+  .kpi-label { font-size: 12px; color: #6b7280; margin-bottom: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-val { font-size: 30px; font-weight: 700; color: #0a2540; line-height: 1; }
+  .kpi-delta { font-size: 12px; margin-top: 6px; font-weight: 500; }
+  .up { color: #059669; }
+  .down { color: #dc2626; }
+
+  .charts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .charts-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; padding: 20px; }
+  .card-title { font-size: 14px; font-weight: 600; color: #0a2540; margin-bottom: 3px; }
+  .card-sub { font-size: 12px; color: #9ca3af; margin-bottom: 16px; }
+
+  .legend-wrap { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #4b5563; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-size: 11px; color: #6b7280; font-weight: 600; text-align: left; padding: 8px 12px; border-bottom: 1.5px solid #e5e7eb; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { padding: 10px 12px; color: #374151; border-bottom: 1px solid #f3f4f6; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f9fafb; }
+  .pill { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .pill-green { background: #d1fae5; color: #065f46; }
+  .pill-red { background: #fee2e2; color: #991b1b; }
+  .pill-amber { background: #fef3c7; color: #92400e; }
+
+  .footer { background: #0a2540; color: rgba(255,255,255,0.6); font-size: 12px; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .footer-name { color: #fff; font-weight: 600; font-size: 14px; }
+  .footer-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tool-tag { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); font-size: 11px; padding: 3px 10px; border-radius: 4px; }
+
+  @media (max-width: 768px) {
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+    .charts-2, .charts-3 { grid-template-columns: 1fr; }
+    .container { padding: 16px; }
+    .topbar { padding: 12px 16px; }
+  }
+  @media (max-width: 480px) {
+    .kpi-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">CP</div>
+    <div>
+      <div class="topbar-title">Chaitanya Phulpagar · Portfolio</div>
+      <div class="topbar-sub">Data Analytics · Real Estate Domain</div>
+    </div>
+  </div>
+  <span class="topbar-badge">Live Dashboard · 2024</span>
+</div>
+
+<div class="container">
+
+  <div class="page-header">
+    <div>
+      <div class="page-title">Real Estate Lead Conversion Dashboard</div>
+      <div class="page-sub">Mumbai Metro Region &nbsp;·&nbsp; Jan – Dec 2024 &nbsp;·&nbsp; 60 leads tracked across 4 cities</div>
+    </div>
+    <div class="last-updated">Last updated: Dec 2024</div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="f-btn active" onclick="filterCity('All',this)">All cities</button>
+    <button class="f-btn" onclick="filterCity('Mumbai',this)">Mumbai</button>
+    <button class="f-btn" onclick="filterCity('Navi Mumbai',this)">Navi Mumbai</button>
+    <button class="f-btn" onclick="filterCity('Pune',this)">Pune</button>
+    <button class="f-btn" onclick="filterCity('Thane',this)">Thane</button>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi" style="--accent:#1d6fb8;">
+      <div class="kpi-label">Total leads</div>
+      <div class="kpi-val" id="k1">60</div>
+      <div class="kpi-delta up" id="k1d">Full pipeline</div>
+    </div>
+    <div class="kpi" style="--accent:#059669;">
+      <div class="kpi-label">Converted</div>
+      <div class="kpi-val" id="k2">32</div>
+      <div class="kpi-delta up" id="k2d">Target exceeded</div>
+    </div>
+    <div class="kpi" style="--accent:#7c3aed;">
+      <div class="kpi-label">Conversion rate</div>
+      <div class="kpi-val" id="k3">53.3%</div>
+      <div class="kpi-delta up" id="k3d">Above benchmark</div>
+    </div>
+    <div class="kpi" style="--accent:#d97706;">
+      <div class="kpi-label">Avg price (lakhs)</div>
+      <div class="kpi-val" id="k4">₹126</div>
+      <div class="kpi-delta up" id="k4d">Best: Mumbai</div>
+    </div>
+  </div>
+
+  <div class="charts-2">
+    <div class="card">
+      <div class="card-title">Monthly lead volume</div>
+      <div class="card-sub">Lead inflow trend — Jan to Dec 2024</div>
+      <div style="position:relative;height:220px;"><canvas id="lineChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Leads by city</div>
+      <div class="card-sub">Total pipeline per location</div>
+      <div style="position:relative;height:220px;"><canvas id="cityBar"></canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-3">
+    <div class="card">
+      <div class="card-title">Lead source breakdown</div>
+      <div class="card-sub">Which channel brings the most leads</div>
+      <div class="legend-wrap" id="pieLegend"></div>
+      <div style="position:relative;height:180px;"><canvas id="pieChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Agent conversions</div>
+      <div class="card-sub">Closed deals per sales agent</div>
+      <div style="position:relative;height:220px;"><canvas id="agentBar"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Conversion by property type</div>
+      <div class="card-sub">Apartment vs villa vs plot</div>
+      <div style="position:relative;height:220px;"><canvas id="propBar"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Lead pipeline log</div>
+    <div class="card-sub">Most recent 12 entries from the dataset</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Lead source</th>
+            <th>City</th>
+            <th>Property</th>
+            <th>Config</th>
+            <th>Price</th>
+            <th>Agent</th>
+            <th>Site visit</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div>
+    <div class="footer-name">Chaitanya Phulpagar</div>
+    <div style="margin-top:3px;">B.Sc. Data Science · S K Somaiya College, Mumbai · 2022–2026</div>
+    <div style="margin-top:3px;">chaitanyaphulpagar2020@gmail.com &nbsp;·&nbsp; 9321482162</div>
+  </div>
+  <div class="footer-tools">
+    <span class="tool-tag">Power BI</span>
+    <span class="tool-tag">DAX</span>
+    <span class="tool-tag">Excel</span>
+    <span class="tool-tag">Data Analytics</span>
+    <span class="tool-tag">Real Estate Domain</span>
+  </div>
+</div>
+
+<script>
+const ALL_DATA = [
+  {id:1,src:'Facebook Ads',city:'Navi Mumbai',type:'Apartment',bhk:2,price:75,month:'Jan',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:2,src:'Google Ads',city:'Pune',type:'Villa',bhk:3,price:145,month:'Jan',agent:'Priya',status:'Lost',visit:'Yes',conv:'No'},
+  {id:3,src:'Walk-in',city:'Mumbai',type:'Apartment',bhk:1,price:95,month:'Jan',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:4,src:'Referral',city:'Navi Mumbai',type:'Apartment',bhk:2,price:82,month:'Jan',agent:'Rahul',status:'In Progress',visit:'Yes',conv:'No'},
+  {id:5,src:'Facebook Ads',city:'Thane',type:'Apartment',bhk:2,price:65,month:'Jan',agent:'Sneha',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:6,src:'Google Ads',city:'Pune',type:'Plot',bhk:0,price:55,month:'Feb',agent:'Priya',status:'Lost',visit:'No',conv:'No'},
+  {id:7,src:'Walk-in',city:'Mumbai',type:'Apartment',bhk:3,price:180,month:'Feb',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:8,src:'Referral',city:'Navi Mumbai',type:'Villa',bhk:4,price:320,month:'Feb',agent:'Rahul',status:'In Progress',visit:'Yes',conv:'No'},
+  {id:9,src:'Facebook Ads',city:'Thane',type:'Apartment',bhk:1,price:48,month:'Feb',agent:'Sneha',status:'Lost',visit:'No',conv:'No'},
+  {id:10,src:'Instagram Ads',city:'Pune',type:'Apartment',bhk:2,price:72,month:'Feb',agent:'Priya',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:11,src:'Google Ads',city:'Navi Mumbai',type:'Apartment',bhk:2,price:88,month:'Mar',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:12,src:'Walk-in',city:'Mumbai',type:'Villa',bhk:3,price:275,month:'Mar',agent:'Amit',status:'Lost',visit:'Yes',conv:'No'},
+  {id:13,src:'Referral',city:'Thane',type:'Apartment',bhk:2,price:60,month:'Mar',agent:'Sneha',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:14,src:'Facebook Ads',city:'Pune',type:'Apartment',bhk:1,price:42,month:'Mar',agent:'Priya',status:'In Progress',visit:'No',conv:'No'},
+  {id:15,src:'Instagram Ads',city:'Navi Mumbai',type:'Plot',bhk:0,price:48,month:'Mar',agent:'Rahul',status:'Lost',visit:'No',conv:'No'},
+  {id:16,src:'Google Ads',city:'Mumbai',type:'Apartment',bhk:2,price:155,month:'Apr',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:17,src:'Referral',city:'Navi Mumbai',type:'Apartment',bhk:3,price:105,month:'Apr',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:18,src:'Walk-in',city:'Pune',type:'Villa',bhk:4,price:380,month:'Apr',agent:'Priya',status:'Lost',visit:'Yes',conv:'No'},
+  {id:19,src:'Facebook Ads',city:'Thane',type:'Apartment',bhk:2,price:68,month:'Apr',agent:'Sneha',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:20,src:'Instagram Ads',city:'Mumbai',type:'Apartment',bhk:1,price:88,month:'Apr',agent:'Amit',status:'In Progress',visit:'Yes',conv:'No'},
+  {id:21,src:'Google Ads',city:'Navi Mumbai',type:'Apartment',bhk:2,price:85,month:'May',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:22,src:'Referral',city:'Thane',type:'Apartment',bhk:2,price:58,month:'May',agent:'Sneha',status:'Lost',visit:'No',conv:'No'},
+  {id:23,src:'Facebook Ads',city:'Pune',type:'Plot',bhk:0,price:70,month:'May',agent:'Priya',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:24,src:'Walk-in',city:'Mumbai',type:'Apartment',bhk:3,price:195,month:'May',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:25,src:'Instagram Ads',city:'Navi Mumbai',type:'Villa',bhk:3,price:230,month:'May',agent:'Rahul',status:'In Progress',visit:'Yes',conv:'No'},
+  {id:26,src:'Google Ads',city:'Thane',type:'Apartment',bhk:1,price:44,month:'Jun',agent:'Sneha',status:'Lost',visit:'No',conv:'No'},
+  {id:27,src:'Referral',city:'Mumbai',type:'Apartment',bhk:2,price:148,month:'Jun',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:28,src:'Facebook Ads',city:'Navi Mumbai',type:'Apartment',bhk:2,price:80,month:'Jun',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:29,src:'Walk-in',city:'Pune',type:'Apartment',bhk:2,price:66,month:'Jun',agent:'Priya',status:'Lost',visit:'Yes',conv:'No'},
+  {id:30,src:'Instagram Ads',city:'Thane',type:'Villa',bhk:3,price:210,month:'Jun',agent:'Sneha',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:31,src:'Google Ads',city:'Mumbai',type:'Apartment',bhk:1,price:82,month:'Jul',agent:'Amit',status:'In Progress',visit:'Yes',conv:'No'},
+  {id:32,src:'Referral',city:'Navi Mumbai',type:'Apartment',bhk:3,price:98,month:'Jul',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:33,src:'Facebook Ads',city:'Pune',type:'Apartment',bhk:2,price:70,month:'Jul',agent:'Priya',status:'Lost',visit:'No',conv:'No'},
+  {id:34,src:'Walk-in',city:'Thane',type:'Apartment',bhk:2,price:62,month:'Jul',agent:'Sneha',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:35,src:'Instagram Ads',city:'Mumbai',type:'Villa',bhk:4,price:420,month:'Jul',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:36,src:'Google Ads',city:'Navi Mumbai',type:'Plot',bhk:0,price:42,month:'Aug',agent:'Rahul',status:'Lost',visit:'No',conv:'No'},
+  {id:37,src:'Referral',city:'Pune',type:'Apartment',bhk:2,price:73,month:'Aug',agent:'Priya',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:38,src:'Facebook Ads',city:'Mumbai',type:'Apartment',bhk:2,price:152,month:'Aug',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:39,src:'Walk-in',city:'Thane',type:'Apartment',bhk:1,price:46,month:'Aug',agent:'Sneha',status:'In Progress',visit:'No',conv:'No'},
+  {id:40,src:'Instagram Ads',city:'Navi Mumbai',type:'Apartment',bhk:3,price:112,month:'Aug',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:41,src:'Google Ads',city:'Pune',type:'Villa',bhk:3,price:290,month:'Sep',agent:'Priya',status:'Lost',visit:'Yes',conv:'No'},
+  {id:42,src:'Referral',city:'Mumbai',type:'Apartment',bhk:2,price:142,month:'Sep',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:43,src:'Facebook Ads',city:'Navi Mumbai',type:'Apartment',bhk:2,price:78,month:'Sep',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:44,src:'Walk-in',city:'Thane',type:'Apartment',bhk:2,price:64,month:'Sep',agent:'Sneha',status:'Lost',visit:'Yes',conv:'No'},
+  {id:45,src:'Instagram Ads',city:'Pune',type:'Plot',bhk:0,price:85,month:'Sep',agent:'Priya',status:'In Progress',visit:'No',conv:'No'},
+  {id:46,src:'Google Ads',city:'Mumbai',type:'Apartment',bhk:3,price:188,month:'Oct',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:47,src:'Referral',city:'Navi Mumbai',type:'Villa',bhk:3,price:218,month:'Oct',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:48,src:'Facebook Ads',city:'Thane',type:'Apartment',bhk:1,price:45,month:'Oct',agent:'Sneha',status:'Lost',visit:'No',conv:'No'},
+  {id:49,src:'Walk-in',city:'Pune',type:'Apartment',bhk:2,price:68,month:'Oct',agent:'Priya',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:50,src:'Instagram Ads',city:'Mumbai',type:'Apartment',bhk:2,price:150,month:'Oct',agent:'Amit',status:'In Progress',visit:'Yes',conv:'No'},
+  {id:51,src:'Google Ads',city:'Navi Mumbai',type:'Apartment',bhk:2,price:83,month:'Nov',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:52,src:'Referral',city:'Thane',type:'Apartment',bhk:2,price:61,month:'Nov',agent:'Sneha',status:'Lost',visit:'No',conv:'No'},
+  {id:53,src:'Facebook Ads',city:'Mumbai',type:'Villa',bhk:4,price:445,month:'Nov',agent:'Amit',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:54,src:'Walk-in',city:'Pune',type:'Apartment',bhk:1,price:43,month:'Nov',agent:'Priya',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:55,src:'Instagram Ads',city:'Navi Mumbai',type:'Apartment',bhk:3,price:102,month:'Nov',agent:'Rahul',status:'In Progress',visit:'Yes',conv:'No'},
+  {id:56,src:'Google Ads',city:'Thane',type:'Apartment',bhk:2,price:67,month:'Dec',agent:'Sneha',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:57,src:'Referral',city:'Mumbai',type:'Apartment',bhk:2,price:158,month:'Dec',agent:'Amit',status:'Lost',visit:'Yes',conv:'No'},
+  {id:58,src:'Facebook Ads',city:'Navi Mumbai',type:'Plot',bhk:0,price:38,month:'Dec',agent:'Rahul',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:59,src:'Walk-in',city:'Pune',type:'Villa',bhk:3,price:340,month:'Dec',agent:'Priya',status:'Converted',visit:'Yes',conv:'Yes'},
+  {id:60,src:'Instagram Ads',city:'Thane',type:'Apartment',bhk:2,price:66,month:'Dec',agent:'Sneha',status:'Lost',visit:'No',conv:'No'}
+];
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SRC_COLORS = {'Facebook Ads':'#1d6fb8','Google Ads':'#059669','Referral':'#d97706','Walk-in':'#dc2626','Instagram Ads':'#7c3aed'};
+const AGENT_COLORS = ['#1d6fb8','#059669','#dc2626','#7c3aed'];
+const PROP_COLORS = ['#1d6fb8','#059669','#d97706'];
+let charts = {};
+
+function filtered(city) { return city === 'All' ? ALL_DATA : ALL_DATA.filter(d => d.city === city); }
+
+function updateKPIs(data) {
+  const total = data.length;
+  const conv = data.filter(d => d.conv === 'Yes').length;
+  const rate = total ? (conv / total * 100).toFixed(1) : 0;
+  const avg = total ? Math.round(data.reduce((s,d) => s + d.price, 0) / total) : 0;
+  document.getElementById('k1').textContent = total;
+  document.getElementById('k2').textContent = conv;
+  document.getElementById('k3').textContent = rate + '%';
+  document.getElementById('k4').textContent = '₹' + avg;
+}
+
+function updateTable(data) {
+  const rows = data.slice(-12).reverse();
+  document.getElementById('tableBody').innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.src}</td>
+      <td>${r.city}</td>
+      <td>${r.type}</td>
+      <td>${r.bhk > 0 ? r.bhk + ' BHK' : 'Open plot'}</td>
+      <td>₹${r.price}L</td>
+      <td>${r.agent}</td>
+      <td>${r.visit === 'Yes' ? '<span style="color:#059669;font-weight:500;">Yes</span>' : '<span style="color:#9ca3af;">No</span>'}</td>
+      <td><span class="pill ${r.status === 'Converted' ? 'pill-green' : r.status === 'Lost' ? 'pill-red' : 'pill-amber'}">${r.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+function destroyAll() { Object.values(charts).forEach(c => c && c.destroy()); charts = {}; }
+
+function makeCharts(data) {
+  destroyAll();
+  const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+
+  charts.line = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        data: MONTHS.map(m => data.filter(d => d.month === m).length),
+        borderColor: '#1d6fb8', backgroundColor: 'rgba(29,111,184,0.08)',
+        borderWidth: 2.5, pointBackgroundColor: '#1d6fb8', pointRadius: 5,
+        tension: 0.35, fill: true
+      }]
+    },
+    options: { ...base, scales: { x: { ticks: { font: { size: 11 }, color: '#9ca3af' }, grid: { display: false } }, y: { ticks: { font: { size: 11 }, color: '#9ca3af', stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.04)' }, beginAtZero: true } } }
+  });
+
+  const cities = ['Mumbai','Navi Mumbai','Pune','Thane'];
+  charts.city = new Chart(document.getElementById('cityBar'), {
+    type: 'bar',
+    data: {
+      labels: cities,
+      datasets: [{ data: cities.map(c => data.filter(d => d.city === c).length), backgroundColor: ['#1d6fb8','#059669','#d97706','#7c3aed'], borderRadius: 5 }]
+    },
+    options: { ...base, scales: { x: { ticks: { font: { size: 11 }, color: '#9ca3af' }, grid: { display: false } }, y: { ticks: { font: { size: 11 }, color: '#9ca3af', stepSize: 2 }, grid: { color: 'rgba(0,0,0,0.04)' }, beginAtZero: true } } }
+  });
+
+  const srcs = Object.keys(SRC_COLORS);
+  const srcVals = srcs.map(s => data.filter(d => d.src === s).length);
+  const srcActive = srcs.filter((_,i) => srcVals[i] > 0);
+  const srcActiveCols = srcActive.map(s => SRC_COLORS[s]);
+  const srcActiveVals = srcActive.map(s => data.filter(d => d.src === s).length);
+  charts.pie = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: { labels: srcActive, datasets: [{ data: srcActiveVals, backgroundColor: srcActiveCols, borderWidth: 2, borderColor: '#fff' }] },
+    options: { ...base, cutout: '58%' }
+  });
+  document.getElementById('pieLegend').innerHTML = srcActive.map((s,i) => `<span class="legend-item"><span class="legend-dot" style="background:${srcActiveCols[i]}"></span>${s.replace(' Ads','')} (${srcActiveVals[i]})</span>`).join('');
+
+  const agents = ['Rahul','Priya','Amit','Sneha'];
+  charts.agent = new Chart(document.getElementById('agentBar'), {
+    type: 'bar',
+    data: { labels: agents, datasets: [{ data: agents.map(a => data.filter(d => d.agent === a && d.conv === 'Yes').length), backgroundColor: AGENT_COLORS, borderRadius: 5 }] },
+    options: { ...base, scales: { x: { ticks: { font: { size: 11 }, color: '#9ca3af' }, grid: { display: false } }, y: { ticks: { font: { size: 11 }, color: '#9ca3af', stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.04)' }, beginAtZero: true } } }
+  });
+
+  const props = ['Apartment','Villa','Plot'];
+  charts.prop = new Chart(document.getElementById('propBar'), {
+    type: 'bar',
+    data: { labels: props, datasets: [{ data: props.map(p => data.filter(d => d.type === p && d.conv === 'Yes').length), backgroundColor: PROP_COLORS, borderRadius: 5 }] },
+    options: { ...base, scales: { x: { ticks: { font: { size: 11 }, color: '#9ca3af' }, grid: { display: false } }, y: { ticks: { font: { size: 11 }, color: '#9ca3af', stepSize: 2 }, grid: { color: 'rgba(0,0,0,0.04)' }, beginAtZero: true } } }
+  });
+}
+
+function filterCity(city, btn) {
+  document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const data = filtered(city);
+  updateKPIs(data);
+  makeCharts(data);
+  updateTable(data);
+}
+
+const init = filtered('All');
+updateKPIs(init);
+makeCharts(init);
+updateTable(init);
+</script>
+</body>
+</html>
